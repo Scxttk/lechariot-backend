@@ -44,6 +44,11 @@ Unter `.github/workflows/` liegen:
   Tage im Jahr dasselbe ist. Voraussetzung ist die einmalige Migration
   `supabase/migration_v12_branches.sql`. Läuft ohne REWE durch, wenn die
   Zertifikats-Secrets fehlen (Warnung, kein Fehler).
+- **`wach-halten.yml`** — GitHub schaltet in öffentlichen Repos alle
+  Zeitpläne ab, wenn 60 Tage lang nichts passiert, auch die der Nightly. Der
+  Lauf schaut sonntags nach und legt nach 45 Tagen ohne Commit einen leeren
+  Commit auf `master`. Ist ein Zeitplan schon abgeschaltet, hilft nur
+  **Actions → Workflow → Enable workflow**.
 
 ## Multi-Region: einmalige Migration
 
