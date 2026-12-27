@@ -52,6 +52,8 @@ jobs:
 
       - name: Etwas zu tun?
         id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet; then
             echo "Keine neuen Meldungen."
@@ -61,10 +63,16 @@ jobs:
           # Steht der offene Zweig schon auf derselben letzten Meldung, ist
           # seit dem letzten Lauf nichts dazugekommen. Neu rechnen hieße nur,
           # dem Modell eine zweite Meinung zu denselben Fällen abzuringen.
+          #
+          # Das gilt nur, wenn es zu genau diesem Stand auch einen PR gab
+          # (offen oder von Hand geschlossen). Am 02.11.2026 durfte Actions
+          # keinen öffnen; der Zweig lag oben, und jeder weitere Lauf stieg
+          # hier grün aus, ohne es je wieder zu versuchen.
           neu=$(jq .letzte_id docs/matching-woerterbuch-feedback.json)
           if git fetch -q origin "$ZWEIG" 2>/dev/null; then
             alt=$(git show FETCH_HEAD:docs/matching-woerterbuch-feedback.json | jq .letzte_id)
-            if [ "$alt" = "$neu" ]; then
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse FETCH_HEAD)/pulls" --jq length)
+            if [ "$alt" = "$neu" ] && [ "$pr" -gt 0 ]; then
               echo "Zweig $ZWEIG steht schon auf Meldung $neu."
               echo "neu=nein" >> "$GITHUB_OUTPUT"
               exit 0

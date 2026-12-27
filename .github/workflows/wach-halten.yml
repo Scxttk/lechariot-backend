@@ -1,0 +1,44 @@
+name: Zeitpläne wachhalten
+
+# In öffentlichen Repos schaltet GitHub alle Zeitpläne ab, wenn 60 Tage lang
+# nichts im Repo passiert:
+# https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows
+# Dann holt die Nightly keine Angebote mehr, die Feedback-Runde steht, und der
+# Totmannschalter für `heim` meldet nichts. Läufe selbst zählen nicht als
+# Aktivität, ein Commit schon.
+#
+# Deshalb: Ist der letzte Commit auf master älter als 45 Tage, kommt ein leerer
+# dazu. Wird am Repo gearbeitet, tut dieser Lauf nichts. Ein Push mit
+# GITHUB_TOKEN löst keine weiteren Workflows aus.
+
+on:
+  schedule:
+    # Sonntags 02:40 UTC. Zwischen 45 und 60 Tagen liegen zwei Versuche.
+    - cron: "40 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wach-halten
+  cancel-in-progress: false
+
+jobs:
+  wach-halten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - name: Leerer Commit nach 45 stillen Tagen
+        run: |
+          tage=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          echo "Letzter Commit vor $tage Tagen."
+          [ "$tage" -ge 45 ] || exit 0
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Zeitpläne wachhalten: $tage Tage ohne Commit"
+          git push origin HEAD:master
